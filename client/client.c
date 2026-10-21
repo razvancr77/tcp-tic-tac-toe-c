@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include <string.h>
 #include "comun.h"
 #include <sys/socket.h>  // Structuri și funcții de bază: socket(), bind(), listen(), accept(), connect()
 #include <netinet/in.h>  // Structuri pentru protocoale de internet (ex: struct sockaddr_in pentru port și IP)
@@ -13,11 +14,88 @@ void errorFunction(const char *message) {
 }
 
 int main() {
+    //crearea socketului pentru IPv4 TCP
     int socket_descriptor_client = socket(AF_INET, SOCK_STREAM, 0);
     if (socket_descriptor_client < 0) {
         errorFunction("Functia socket() a esuat la client");
     }
 
+    //conectarea
+    // Pregatirea adresei serverului
+    struct sockaddr_in server_address;
+    server_address.sin_family = AF_INET;// Setam familia pentru IPv4
+    // Setam portul (folosim htons pentru a converti formatul local in format de retea -> little endian in big endian)
+    server_address.sin_port = htons(PORT_SERVER);
+    // Convertim IP-ul de loopback "127.0.0.1" in format binar
+    if (inet_pton(AF_INET, "127.0.0.1", &server_address.sin_addr) <= 0) {
+        errorFunction("Eroare la conversia adresei IP");
+    }
+    int cnt = connect(socket_descriptor_client, (struct sockaddr *)&server_address, sizeof(server_address));
+    if (cnt < 0) {
+        close(socket_descriptor_client);
+        errorFunction("Functia connect() a esuat la client");
+    }
 
+    //in acest punct clientul e conectat la server
+    Packet packet;
+    memset(&packet, 0, sizeof(Packet));
+    packet.type = CONECTING;
+    printf("Introduceti numele jucatorului : ");
+    if ( fgets(packet.name, NAME_LENGTH - 1, stdin) )
+    {
+        if (packet.name[strlen(packet.name) - 1] == '\n') {
+        packet.name[strlen(packet.name) - 1] = '\0';
+        }
+    }else {
+        close(socket_descriptor_client);
+        errorFunction("Nu s-a putu citi numele jucatorului");
+    }
+
+    if (send(socket_descriptor_client, &packet, sizeof(Packet), 0) < 0) {
+        close(socket_descriptor_client);
+        errorFunction("Eroare la trimiterea pachetului CONECTING");
+    }
+
+    //am trimis datele de conectare
+    //acum intram in asteptare
+    while (1) {
+        //citim ce ne transmite serverul
+        int bytes_received = recv(socket_descriptor_client, &packet, sizeof(Packet), 0);
+        if(bytes_received == 0) {
+            fprintf(stderr, "Serverul a inchis conexiunea.\n");
+            break;
+        }
+        else if (bytes_received < 0) {
+            close(socket_descriptor_client);
+            errorFunction("Eroare de retea");
+        }
+
+        //am citit deja si in continuare vdem ce ne-a trimis
+        switch (packet.type) {
+            case WAIT_FOR_OPPONENT:
+                //tratare caz
+                break;
+            case START_GAME:
+                //tratare caz
+                break;
+            case UPDATE_TABLE:
+                //tratare caz
+                break;
+            case YOUR_ROUND:
+                //tratare caz
+                break;
+            case OTHER_ROUND:
+                //tratare caz
+                break;
+            case INVALID_MOVE:
+                //tratare caz
+                break;
+            case END_GAME:
+                //tratare caz
+                break;
+        }
+    }
+
+    close(socket_descriptor_client);
     return 0;
 }
