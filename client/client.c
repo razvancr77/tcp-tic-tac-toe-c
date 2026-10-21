@@ -7,6 +7,7 @@
 #include <unistd.h>      // Funcții POSIX standard pentru I/O de sistem: close(), read(), write()
 #include <stdlib.h>      // Pentru controlul execuției programului (exit, EXIT_FAILURE)
 #include <sys/types.h>
+#include "grafica.h"
 
 void errorFunction(const char *message) {
     fprintf(stderr, "%s\n", message);
@@ -58,6 +59,7 @@ int main() {
 
     //am trimis datele de conectare
     //acum intram in asteptare
+    int interface_on = 0;//ca sa nu initializam ecranul demai multe ori(flag)
     while (1) {
         //citim ce ne transmite serverul
         int bytes_received = recv(socket_descriptor_client, &packet, sizeof(Packet), 0);
@@ -73,10 +75,18 @@ int main() {
         //am citit deja si in continuare vdem ce ne-a trimis
         switch (packet.type) {
             case WAIT_FOR_OPPONENT:
-                //tratare caz
+                if (!interface_on) {
+                    start_visual_interface();
+                    interface_on = 1;
+                }
+                wait_message();
                 break;
             case START_GAME:
-                //tratare caz
+                if (!interface_on) {
+                    start_visual_interface();
+                    interface_on = 1;
+                }
+                game_init(packet.symbol);
                 break;
             case UPDATE_TABLE:
                 //tratare caz
@@ -84,14 +94,14 @@ int main() {
             case YOUR_ROUND:
                 //tratare caz
                 break;
-            case OTHER_ROUND:
+            case OPPONENT_TURN:
                 //tratare caz
                 break;
             case INVALID_MOVE:
                 //tratare caz
                 break;
             case END_GAME:
-                //tratare caz
+                stop_visual_interface();
                 break;
         }
     }

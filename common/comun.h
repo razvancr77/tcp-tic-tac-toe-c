@@ -14,7 +14,7 @@ typedef enum {
     START_GAME,       // Server -> Client: Meci început, se asignează X sau O
     UPDATE_TABLE,    // Server -> Client: Trimite starea curentă a matricei
     YOUR_ROUND,        // Server -> Client: Cere input (linie, coloană) de la client
-    OTHER_ROUND,  // Server -> Client: Blochează input-ul clientului, așteaptă mutarea celuilalt
+    OPPONENT_TURN,  // Server -> Client: Blochează input-ul clientului, așteaptă mutarea celuilalt
     CLIENT_MOVE,   // Client -> Server: Trimite coordonatele alese
     INVALID_MOVE, // Server -> Client: Coordonate greșite/ocupate, repetă runda
     END_GAME        // Server -> Client: Joc terminat (câștig, pierdere, remiză, deconectare adversar)
