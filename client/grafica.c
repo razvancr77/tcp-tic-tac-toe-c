@@ -1,9 +1,5 @@
-//
-// Created by rzv on 10/19/26.
-//
-
+#include <ncurses.h>
 #include "grafica.h"
-#include "comun.h"
 
 
 void start_visual_interface() {
@@ -17,13 +13,96 @@ void start_visual_interface() {
 
 void stop_visual_interface(){endwin();}
 
-void wait_message() {
-    mvprintw(10,10,"Wait for your opponent to log in...\n");
+void wait_connecting_message() {
+    mvprintw(1,10,"->Wait for your opponent to log in...\n");
     refresh();//fara refresh nu se afiseaza pe terminal
 }
 
 void game_init(char sym) {
     clear();
-    mvprintw(10,10,"You are %c! Good luck!\n", sym);
+    mvprintw(1,10,"->You are %c! Good luck!\n", sym);
     refresh();
+}
+
+void status_mesasge(const char *msg) {
+    move(1,10);
+    clrtoeol();//sterge doar linia la care sunt
+    printw("%s\n", msg);
+    refresh();
+}
+
+void draw_table(char t[3][3]) {
+    int start_y = 5;  // Linia de start pe ecran
+    int start_x = 10; // Coloana de start pe ecran
+
+    for (int rand = 0; rand < 3; rand++) {
+        move(start_y + rand * 2, start_x);
+
+        // Afisam valorile (daca e caracter nul din memset, punem spatiu gol)
+        char caracter[3];
+        for (int i = 0 ; i < 3 ; i++)
+            caracter[i] = (t[rand][i] == 'X' || t[rand][i] == 'O') ? t[rand][i] : ' ';
+
+        printw(" %c | %c | %c ", caracter[0], caracter[1], caracter[2]);
+
+        // Desenam linia orizontala despartitoare doar intre randuri
+        if (rand < 2) {
+            move(start_y + rand * 2 + 1, start_x);
+            printw("---|---|---");
+        }
+    }
+    refresh();
+    /*
+     Tabla va arata asa:
+
+      ! | ! | !
+     ---|---|---
+      ! | ! | !
+     ---|---|---
+      ! | ! | !
+     */
+}
+
+
+void get_player_move(int *line, int *col) {
+    int line_curr = 0, col_curr = 0;
+    curs_set(1);//facem vizibil cursorul
+    while (1) {
+        //la linie inmultim cu 2 pentru ca o linie din matrice e reprezentata de 2 linii de terminal(cu sseparatorul de linii ---|---|---)
+        //la coloana inmultim cu 4 pentru ca
+
+        move(5 + line_curr * 2, 11 + col_curr * 4);//mutam cursorul unde suntem in matrice fizic pe ecran(matricea incepe de la linia 5 col 10)
+        refresh();
+        int tasta = getch();
+        int exit = 0;
+        switch (tasta) {
+            case KEY_UP:
+                if (line_curr > 0)
+                    line_curr--;
+                break;
+            case KEY_DOWN:
+                if (line_curr < 2)
+                    line_curr++;
+                break;
+            case KEY_RIGHT:
+                if (col_curr < 2)
+                    col_curr++;
+                break;
+            case KEY_LEFT:
+                if (col_curr > 0)
+                    col_curr--;
+                break;
+            case '\n':
+                *line = line_curr;
+                *col = col_curr;
+                curs_set(0);
+                exit = 1;
+                break;
+            default:
+                status_mesasge("Use just direction arrows!");
+        }
+        if (exit)
+            break;
+    }
+
 }

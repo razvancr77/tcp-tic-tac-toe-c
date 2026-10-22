@@ -79,7 +79,7 @@ int main() {
                     start_visual_interface();
                     interface_on = 1;
                 }
-                wait_message();
+                wait_connecting_message();
                 break;
             case START_GAME:
                 if (!interface_on) {
@@ -89,16 +89,16 @@ int main() {
                 game_init(packet.symbol);
                 break;
             case UPDATE_TABLE:
-                //tratare caz
+                draw_table(packet.table);
                 break;
             case YOUR_ROUND:
                 //tratare caz
                 break;
             case OPPONENT_TURN:
-                //tratare caz
+                status_message("->Opponent turn. Please wait!");
                 break;
             case INVALID_MOVE:
-                //tratare caz
+                status_message("->INVALID MOVE! Try again.");
                 break;
             case END_GAME:
                 stop_visual_interface();
