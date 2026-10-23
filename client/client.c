@@ -92,7 +92,13 @@ int main() {
                 draw_table(packet.table);
                 break;
             case YOUR_ROUND:
-                //tratare caz
+                status_message("->Your turn. Make a choice using UP/DOWN/RIGHT/LEFT arrows.");
+                get_player_move(&packet.line, &packet.col);
+                packet.type = CLIENT_MOVE;
+                if (send(socket_descriptor_client, &packet, sizeof(Packet), 0) < 0) {
+                    close(socket_descriptor_client);
+                    errorFunction("Eroare la trimiterea pachetului CLIENT_MOVE");
+                }
                 break;
             case OPPONENT_TURN:
                 status_message("->Opponent turn. Please wait!");
@@ -101,6 +107,7 @@ int main() {
                 status_message("->INVALID MOVE! Try again.");
                 break;
             case END_GAME:
+                end_game_handler(packet.status);
                 stop_visual_interface();
                 break;
         }

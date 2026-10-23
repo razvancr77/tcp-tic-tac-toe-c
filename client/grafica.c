@@ -1,6 +1,8 @@
 #include <ncurses.h>
 #include "grafica.h"
 
+#include <unistd.h>
+
 
 void start_visual_interface() {
     initscr();//initializeaza ecranul si  trece terminalul in modul grafic si aloca memorie pentru ecranul principal(stdscr)
@@ -99,10 +101,31 @@ void get_player_move(int *line, int *col) {
                 exit = 1;
                 break;
             default:
-                status_mesasge("Use just direction arrows!");
+                status_message("Use just direction arrows!");
         }
         if (exit)
             break;
     }
 
+}
+
+void end_game_handler(GameStatus match) {
+    switch (match) {
+        case STATUS_ON_GOING:
+            //nu stiu ce situatie e asta, are rost sa fac case cu el? ce ar trebui sa fac aici?
+            break;
+        case STATUS_EVEN:
+            status_mesasge("Even game!");
+            break;
+        case STATUS_LOOSE:
+            status_mesasge("You loose!");
+            break;
+        case STATUS_WIN:
+            status_mesasge("You won!");
+            break;
+        case STATUS_OPPONENT_DISCONECTED:
+            status_mesasge("Opponent has disconecting!");
+            break;
+    }
+    sleep(5);
 }
