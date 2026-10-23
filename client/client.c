@@ -1,3 +1,4 @@
+#include <ncurses.h>
 #include <stdio.h>
 #include <string.h>
 #include "comun.h"
@@ -60,7 +61,8 @@ int main() {
     //am trimis datele de conectare
     //acum intram in asteptare
     int interface_on = 0;//ca sa nu initializam ecranul demai multe ori(flag)
-    while (1) {
+    int running = 1;
+    while (running) {
         //citim ce ne transmite serverul
         int bytes_received = recv(socket_descriptor_client, &packet, sizeof(Packet), 0);
         if(bytes_received == 0) {
@@ -107,12 +109,12 @@ int main() {
                 status_message("->INVALID MOVE! Try again.");
                 break;
             case END_GAME:
-                end_game_handler(packet.status);
-                stop_visual_interface();
+                running = end_game_handler(packet.status);
                 break;
         }
     }
 
+    stop_visual_interface();
     close(socket_descriptor_client);
     return 0;
 }

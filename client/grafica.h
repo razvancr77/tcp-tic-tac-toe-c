@@ -14,6 +14,6 @@ void game_init(char symbol);
 void status_message(const char *msg);
 void draw_table(char t[3][3]);
 void get_player_move(int *line, int *col);
-void end_game_handler(GameStatus match);
+int end_game_handler(GameStatus match);
 
 #endif //X_SI_0_GRAFICA_H

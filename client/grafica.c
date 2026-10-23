@@ -13,7 +13,13 @@ void start_visual_interface() {
     clear();//curata terminalul ca sa rama gol
 }
 
-void stop_visual_interface(){endwin();}
+void stop_visual_interface() {
+    clear();
+    mvprintw(10, 10, "Closing the app ...");
+    refresh();
+    sleep(10);
+    endwin();
+}
 
 void wait_connecting_message() {
     mvprintw(1,10,"->Wait for your opponent to log in...\n");
@@ -26,7 +32,7 @@ void game_init(char sym) {
     refresh();
 }
 
-void status_mesasge(const char *msg) {
+void status_message(const char *msg) {
     move(1,10);
     clrtoeol();//sterge doar linia la care sunt
     printw("%s\n", msg);
@@ -109,23 +115,38 @@ void get_player_move(int *line, int *col) {
 
 }
 
-void end_game_handler(GameStatus match) {
+int end_game_handler(GameStatus match) {
+    clear(); // Curățăm tabla de joc pentru a afișa clar rezultatul
     switch (match) {
         case STATUS_ON_GOING:
-            //nu stiu ce situatie e asta, are rost sa fac case cu el? ce ar trebui sa fac aici?
             break;
         case STATUS_EVEN:
-            status_mesasge("Even game!");
+            mvprintw(10, 10, "Even game!");
             break;
         case STATUS_LOOSE:
-            status_mesasge("You loose!");
+            mvprintw(10, 10, "You loose!");
             break;
         case STATUS_WIN:
-            status_mesasge("You won!");
+            mvprintw(10, 10, "You won!");
             break;
         case STATUS_OPPONENT_DISCONECTED:
-            status_mesasge("Opponent has disconecting!");
+            mvprintw(10, 10, "Opponent has disconnected!");
             break;
     }
-    sleep(5);
+
+    mvprintw(12, 10, "Press ENTER to play again or 'Q' to quit.");
+    refresh();
+
+    // Așteptăm decizia clară a jucătorului
+    while (1) {
+        int ch = getch();
+        if (ch == 'q' || ch == 'Q') {
+            return 0; // Vrea să iasă
+        } else if (ch == '\n') {
+            clear();
+            mvprintw(10, 10, "Waiting for server to start a new match...");
+            refresh();
+            return 1; // Vrea să continue
+        }
+    }
 }
