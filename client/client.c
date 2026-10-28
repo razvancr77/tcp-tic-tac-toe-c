@@ -64,7 +64,7 @@ int main() {
     int interface_on = 0;//ca sa nu initializam ecranul demai multe ori(flag)
     int running = 1;
     while (running) {
-        //citim ce ne transmite serverul
+        //citim ce ne transmite serverul, recv fiind blocanta
         int bytes_received = recv(socket_descriptor_client, &packet, sizeof(Packet), 0);
         if(bytes_received == 0) {
             fprintf(stderr, "Serverul a inchis conexiunea.\n");

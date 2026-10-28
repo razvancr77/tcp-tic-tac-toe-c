@@ -3,3 +3,78 @@
 //
 
 #include "game.h"
+
+#include <string.h>
+#include <sys/socket.h>
+#include <stdio.h>
+#include "comun.h"
+
+int player_disconnected(int fd) {
+    Packet p;
+    memset(&p, 0, sizeof(Packet));
+    p.status = STATUS_OPPONENT_DISCONECTED;
+    if (send(fd, &p, sizeof(Packet), 0) < 0) {
+        printf("Nu s-a putut anunta deconectarea jucatorului.\n");
+        return  -1;
+    }
+    return  0;
+}
+
+int send_packet(int fd, MessageType msg, GameStatus st) {
+    Packet p;
+    memset(&p, 0, sizeof(Packet));
+    p.status = st;
+    p.type = msg;
+   return  (int)send(fd, &p, sizeof(Packet), 0);
+}
+
+void init_table(char t[3][3]) {
+    for (int i=0;i<2;i++)
+        for (int j=0;j<2;j++)
+            t[i][j] = '*';
+}
+
+int check_move(char table[3][3], int l, int c) {
+    if (l < 0 || l > 2 || c < 0 || c > 2)
+        return -1;
+    //mutarea e in tabla
+    return table[l][c] == '*';
+}
+
+void choose_move(int fd_move, int fd_wait, char s) {
+    Packet pachet;
+    memset(&pachet, 0, sizeof(Packet));
+    //unul alege, celalalt asteapta
+    send_packet(fd_wait,OPPONENT_TURN, STATUS_ON_GOING);
+    send_packet(fd_move, YOUR_ROUND, STATUS_ON_GOING);
+    if (recv(fd_move, &pachet, sizeof(Packet), 0) < 0) {
+        //s-a inchis conexiunea
+        printf("Jucatorul s-a deconectat, inchidem jocul.\n");
+        send_packet(fd_wait, END_GAME, STATUS_OPPONENT_DISCONECTED);
+        return;
+    }
+    //aici am citit mutarea clientului 1
+    while (1) {
+        int valid  = check_move(pachet.table, pachet.line, pachet.col);
+        if (valid < 1) {
+            //e ori ocupat ori in afara limitelor
+            if (valid == -1)
+                strcpy(pachet.info_text, "Out of table bounds!");
+            else
+                strcpy(pachet.info_text, "Already chosen!");
+            pachet.type = INVALID_MOVE;
+            pachet.status = STATUS_ON_GOING;
+            send(fd_move, &pachet, sizeof(Packet), 0);
+        }
+        else
+            break;
+    }
+    //mutare valida
+    pachet.table[pachet.line][pachet.col] = s;
+    pachet.type = UPDATE_TABLE;
+    //update la clientu1
+    send(fd_move, &pachet, sizeof(Packet), 0);
+
+    //update la clientul 2
+    send(fd_wait, &pachet, sizeof(Packet), 0);
+}
