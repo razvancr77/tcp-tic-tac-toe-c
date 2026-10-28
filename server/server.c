@@ -1,3 +1,4 @@
+#include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -13,6 +14,15 @@ void errorFunction(const char *message) {
     perror(message);
     exit(1);
 }
+
+
+
+void *game(void *player_socket) {
+    //ce face fiecare thread
+    //stim ca vom primi doar cate 2 jucatori, deci lungimea tabloului e de 2 elemente
+    return NULL;
+}
+
 
 int main() {
     //Crearea socket-ului
@@ -40,14 +50,34 @@ int main() {
     }
 
     // Trecerea in modul de ascultare
-    if (listen(server_socket, BACKLOG_LENGTH) < 0) {
+    if (listen(server_socket, BACKLOG_LENGTH) < 0) {// Nu e blocanta
         errorFunction("Eroare la functia listen");
     }
+    //de aici in continuare sistemul de operare sta si asculta neincetat conectarea clientilor
 
-    //printf("Serverul a pornit si asculta conexiuni pe portul %d...\n", PORT_SERVER);
+    int arr_of_sockets[2], players = 0;
 
+    int running = 1;
+    while (running) {
+        socklen_t size = sizeof(server_address);
+        //functia asta e blocanta si preia clientii din acea coada de asteptare
+        //returneaza un descriptor de socket diferit pentru fiecare client conectat
+        int socket_for_client = accept(server_socket, (struct sockaddr *)&server_address, &size);
+        if (socket_for_client < 0) {
+            errorFunction("Extragerea a esuat. Conexiunea a fost intrerupta(accept esuat)");
+        }
 
+        printf("S-a conectat un client nou de la adresa IP %s.\n", inet_ntoa(server_address.sin_addr));
 
+        arr_of_sockets[players++] = socket_for_client;
+        if (players == 2) {
+            //dam drumul la un nou joc
+            pthread_t tid;
+            pthread_create(&tid, NULL, game, );//nu pot trimite arr_socket pentru ca e memorie partajata cu threadul principal, trebuie creat alt tablou separat pt fiecare thread
+
+            players = 0;
+        }
+    }
     close(server_socket);
     return 0;
 }
