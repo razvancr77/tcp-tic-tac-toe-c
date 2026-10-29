@@ -8,8 +8,8 @@
 #include "comun.h"
 
 void init_table(char t[3][3]);
-int player_disconnected(int fd);
-int send_packet(int fd, MessageType msg, GameStatus st);
+int inform(int fd);
+void player_disconnected(int fd_con, int fd_dis, int *v);
 int check_move(char table[3][3], int l, int col);//-1 daca e mutare invalida 0 daca e valida
 void choose_move(int fd_move, int fd_wait, char s);
 int game_over(char table[3][3]);// 0=nu e gata, 1=remiza, 2= victorie X, 3 = victorie O

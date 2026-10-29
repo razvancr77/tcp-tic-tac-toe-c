@@ -7,9 +7,11 @@
 #include <string.h>
 #include <sys/socket.h>
 #include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
 #include "comun.h"
 
-int player_disconnected(int fd) {
+int inform(int fd) {
     Packet p;
     memset(&p, 0, sizeof(Packet));
     p.status = STATUS_OPPONENT_DISCONECTED;
@@ -20,17 +22,23 @@ int player_disconnected(int fd) {
     return  0;
 }
 
-int send_packet(int fd, MessageType msg, GameStatus st) {
-    Packet p;
-    memset(&p, 0, sizeof(Packet));
-    p.status = st;
-    p.type = msg;
-   return  (int)send(fd, &p, sizeof(Packet), 0);
+
+void player_disconnected(int fd_con, int fd_dis, int *v) {
+    //s-a deconectat primul conectat, al doilea e conectat
+    printf("One player has disconnected!\n");
+    //trimitem mesaj de informare celuilalt
+    int stat = inform(fd_con);
+    if (stat < 0) {
+        close(fd_con);
+        close(fd_dis);
+        free(v);
+        exit(-1);
+    }
 }
 
 void init_table(char t[3][3]) {
-    for (int i=0;i<2;i++)
-        for (int j=0;j<2;j++)
+    for (int i=0;i<3;i++)
+        for (int j=0;j<3;j++)
             t[i][j] = '*';
 }
 
@@ -45,16 +53,26 @@ void choose_move(int fd_move, int fd_wait, char s) {
     Packet pachet;
     memset(&pachet, 0, sizeof(Packet));
     //unul alege, celalalt asteapta
-    send_packet(fd_wait,OPPONENT_TURN, STATUS_ON_GOING);
-    send_packet(fd_move, YOUR_ROUND, STATUS_ON_GOING);
-    if (recv(fd_move, &pachet, sizeof(Packet), 0) < 0) {
-        //s-a inchis conexiunea
-        printf("Jucatorul s-a deconectat, inchidem jocul.\n");
-        send_packet(fd_wait, END_GAME, STATUS_OPPONENT_DISCONECTED);
-        return;
-    }
-    //aici am citit mutarea clientului 1
-    while (1) {
+    pachet.status = STATUS_ON_GOING;
+    pachet.type = OPPONENT_TURN;
+    send(fd_wait, &pachet, sizeof(Packet), 0);
+
+    pachet.type = YOUR_ROUND;
+    send(fd_move, &pachet, sizeof(Packet), 0);
+
+    // acum asteptam mutarea
+    int move_not_approved = 1;
+    while (move_not_approved) {
+        //aici primim mutarea
+        if (recv(fd_move, &pachet, sizeof(Packet), 0) <= 0) {
+            //s-a inchis conexiunea
+            printf("Jucatorul s-a deconectat, inchidem jocul.\n");
+            pachet.status = STATUS_OPPONENT_DISCONECTED;
+            pachet.type = END_GAME;
+            send(fd_wait, &pachet, sizeof(SOCK_PACKET), 0);
+            return;
+        }
+        //aici am citit mutarea clientului si trebuie validata
         int valid  = check_move(pachet.table, pachet.line, pachet.col);
         if (valid < 1) {
             //e ori ocupat ori in afara limitelor
@@ -67,12 +85,12 @@ void choose_move(int fd_move, int fd_wait, char s) {
             send(fd_move, &pachet, sizeof(Packet), 0);
         }
         else
-            break;
+            move_not_approved = 0;
     }
     //mutare valida
     pachet.table[pachet.line][pachet.col] = s;
     pachet.type = UPDATE_TABLE;
-    //update la clientu1
+    //update la clientul 1
     send(fd_move, &pachet, sizeof(Packet), 0);
 
     //update la clientul 2
@@ -80,12 +98,12 @@ void choose_move(int fd_move, int fd_wait, char s) {
 }
 
 int win(char t[3][3], char s) {
-    return (t[0][0] == s && t[0][1] == s && t[0][2] == s) || (t[2][2] == s && t[1][2] == s && t[0][2] == s) || (t[2][0] == s && t[2][1] == s && t[2][2] == s) || (t[0][0] == s && t[1][0] == s && t[2][0] == s) || (t[0][0] == s && t[1][1] == s && t[2][2] == s) || (t[2][0] == s && t[1][1] == s && t[0][2] == s);
+    return (t[0][0] == s && t[0][1] == s && t[0][2] == s) || (t[2][2] == s && t[1][2] == s && t[0][2] == s) || (t[2][0] == s && t[2][1] == s && t[2][2] == s) || (t[0][0] == s && t[1][0] == s && t[2][0] == s) || (t[0][0] == s && t[1][1] == s && t[2][2] == s) || (t[2][0] == s && t[1][1] == s && t[0][2] == s) || (t[0][1] == s && t[1][1] == s && t[2][1] == s) || (t[1][0] == s && t[1][1] == s && t[1][2] == s);
 }
 
 int even(char t[3][3]) {
     for (int i=0;i<3;i++)
-        for (int j=0;j<2;j++)
+        for (int j=0;j<3;j++)
             if (t[i][j] == '*')
                 return 0;
     return 1;
