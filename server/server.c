@@ -74,6 +74,28 @@ void *game(void *player_socket) {//desffasurarrea fiecarui meci
             //muta O
             choose_move(player[ind_O], player[ind_X], 'O');
         }
+        //la finalul fiecarei mutari valide verificam starea jocului
+        int game_state = game_over(pachet.table);
+        switch (game_state) {
+            case 0://inca se joaca
+                //nu trebuie facut nimic, continuam normal
+                break;
+            case 1://remiza
+                i = 10;//oprim forul
+                send_packet(player[ind_X], END_GAME, STATUS_EVEN);
+                send_packet(player[ind_O], END_GAME, STATUS_EVEN);
+                break;
+            case 2://castiga X
+                i = 10;
+                send_packet(player[ind_X], END_GAME, STATUS_WIN);
+                send_packet(player[ind_X], END_GAME, STATUS_LOOSE);
+                break;
+            case 3://castiga O
+                i = 10;
+                send_packet(player[ind_O], END_GAME, STATUS_WIN);
+                send_packet(player[ind_X], END_GAME, STATUS_LOOSE);
+                break;
+        }
     }
 
 
@@ -129,7 +151,7 @@ int main() {
         memset(&p, 0 , sizeof(Packet));
         p.status = STATUS_ON_GOING;
         p.type = WAIT_FOR_OPPONENT;
-        if (players == 1 && send(socket_for_client, &p, sizeof(Packet), 0) < 0) {
+        if (players == 1 && (send(socket_for_client, &p, sizeof(Packet), 0) < 0)) {
             printf("Nu s-a transmis mesajul de asteptare dupa oponent\n");
         }
         printf("S-a conectat un client nou de la adresa IP %s.\n", inet_ntoa(server_address.sin_addr));

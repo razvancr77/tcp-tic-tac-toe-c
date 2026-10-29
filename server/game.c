@@ -78,3 +78,23 @@ void choose_move(int fd_move, int fd_wait, char s) {
     //update la clientul 2
     send(fd_wait, &pachet, sizeof(Packet), 0);
 }
+
+int win(char t[3][3], char s) {
+    return (t[0][0] == s && t[0][1] == s && t[0][2] == s) || (t[2][2] == s && t[1][2] == s && t[0][2] == s) || (t[2][0] == s && t[2][1] == s && t[2][2] == s) || (t[0][0] == s && t[1][0] == s && t[2][0] == s) || (t[0][0] == s && t[1][1] == s && t[2][2] == s) || (t[2][0] == s && t[1][1] == s && t[0][2] == s);
+}
+
+int even(char t[3][3]) {
+    for (int i=0;i<3;i++)
+        for (int j=0;j<2;j++)
+            if (t[i][j] == '*')
+                return 0;
+    return 1;
+}
+int game_over(char t[3][3]) {
+    //castiga X
+    if (win(t,'X'))
+        return 2;
+    if (win(t,'O'))
+        return 3;
+    return even(t);//daca e remiza va returna 1, daca nu inseamna ca inca se joaca
+}
