@@ -8,7 +8,6 @@
 #include <unistd.h>      // Funcții POSIX standard pentru I/O de sistem: close(), read(), write()
 #include <stdlib.h>      // Pentru controlul execuției programului (exit, EXIT_FAILURE)
 #include <sys/types.h>
-#include <pthread.h>
 #include "grafica.h"
 
 void errorFunction(const char *message) {
@@ -111,6 +110,12 @@ int main() {
                 break;
             case END_GAME:
                 running = end_game_handler(packet.status);
+                break;
+            case CONECTING:
+                //nimic
+                break;
+            case CLIENT_MOVE:
+                //nimic
                 break;
         }
     }
