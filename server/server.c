@@ -30,121 +30,122 @@ int random_nr() {
 }
 
 void *game(void *player_socket) {//desfasurarrea fiecarui meci
-    //ce face fiecare thread
-    //stim ca vom primi doar cate 2 jucatori, deci lungimea tabloului e de 2 elemente
-    //alegem random cine e X si cine e O
     int *player = (int *)player_socket;
-    int ind_X, ind_O;
-    ind_X = random_nr();
-    ind_O = (ind_X + 1) % 2;
-    //player[0] e descriptorul pentru primul socket de jucator si celalalt pentru al doilea
-    //jucatorii sunt conectati si primim primul pachet cu datele de conectare
-    //asignarea symbolurilor
-    Packet pachet;
-    memset(&pachet, 0 , sizeof(Packet));
-    ssize_t bytes_recv = recv(player[0], &pachet, sizeof(Packet), 0);//primul conectat care poate fi ori X ori O
-    if (bytes_recv == 0) {
-        printf("Player disconnected!\n");
-        pachet.status = STATUS_OPPONENT_DISCONECTED;
-        pachet.type = END_GAME;
-        send(player[1], &pachet, sizeof(Packet), 0);
-        //oprim meciul
-        free_memory(player, player[0], player[1]);
-        return NULL;
-    }
-    //aici ori s-a citit cu succes primul pachet ori s-a anuntat cu succes deconectarea unui jucator(caz in care e prea complicat sa ma gandesc acum ce fac, presup[unem cca nu e deconectat nimeni)
+    while (1) {
+        //ciclul de viata al unui singur meci o singura data
+        //ce face fiecare thread
+        //stim ca vom primi doar cate 2 jucatori, deci lungimea tabloului e de 2 elemente
+        //alegem random cine e X si cine e O
+        int ind_X, ind_O;
+        ind_X = random_nr();
+        ind_O = (ind_X + 1) % 2;
+        //player[0] e descriptorul pentru primul socket de jucator si celalalt pentru al doilea
+        //jucatorii sunt conectati si primim primul pachet cu datele de conectare
+        //asignarea symbolurilor
+        Packet pachet;
+        memset(&pachet, 0 , sizeof(Packet));
+        ssize_t bytes_recv = recv(player[0], &pachet, sizeof(Packet), 0);//primul conectat care poate fi ori X ori O
+        if (bytes_recv == 0) {
+            printf("Player disconnected!\n");
+            pachet.status = STATUS_OPPONENT_DISCONECTED;
+            pachet.type = END_GAME;
+            send(player[1], &pachet, sizeof(Packet), 0);
+            //oprim meciul
+            free_memory(player, player[0], player[1]);
+            return NULL;
+        }
+        //aici ori s-a citit cu succes primul pachet ori s-a anuntat cu succes deconectarea unui jucator(caz in care e prea complicat sa ma gandesc acum ce fac, presup[unem cca nu e deconectat nimeni)
 
 
-    //trimitem pachetul de asteptare primului jucator ca sa astepte dupa al doilea
-    pachet.status = STATUS_ON_GOING;
-    pachet.type = WAIT_FOR_OPPONENT;
-    send(player[0], &pachet, sizeof(Packet), 0);
-
-    //acum citim pachetul de conectare a juactorului al doilea
-    bytes_recv = recv(player[1], &pachet, sizeof(Packet), 0);
-    if (bytes_recv == 0) {
-        printf("Player disconnected!\n");
-        pachet.status = STATUS_OPPONENT_DISCONECTED;
-        pachet.type = END_GAME;
+        //trimitem pachetul de asteptare primului jucator ca sa astepte dupa al doilea
+        pachet.status = STATUS_ON_GOING;
+        pachet.type = WAIT_FOR_OPPONENT;
         send(player[0], &pachet, sizeof(Packet), 0);
-        //oprim meciul
-        free_memory(player, player[0], player[1]);
-        return NULL;
-    }//am primit pachetul de conectare si a juactorului 2
+
+        //acum citim pachetul de conectare a juactorului al doilea
+        bytes_recv = recv(player[1], &pachet, sizeof(Packet), 0);
+        if (bytes_recv == 0) {
+            printf("Player disconnected!\n");
+            pachet.status = STATUS_OPPONENT_DISCONECTED;
+            pachet.type = END_GAME;
+            send(player[0], &pachet, sizeof(Packet), 0);
+            //oprim meciul
+            free_memory(player, player[0], player[1]);
+            return NULL;
+        }//am primit pachetul de conectare si a juactorului 2
 
 
 
-    //trimitem simbolul jucatorului X
-    pachet.symbol = 'X';
-    pachet.type = START_GAME;
-    send(player[ind_X], &pachet, sizeof(Packet), 0);
+        //trimitem simbolul jucatorului X
+        pachet.symbol = 'X';
+        pachet.type = START_GAME;
+        send(player[ind_X], &pachet, sizeof(Packet), 0);
 
-    //trimitem simbolul jucatorului O
-    pachet.symbol = 'O';
-    pachet.type = START_GAME;
-    send(player[ind_O], &pachet, sizeof(Packet), 0);
+        //trimitem simbolul jucatorului O
+        pachet.symbol = 'O';
+        pachet.type = START_GAME;
+        send(player[ind_O], &pachet, sizeof(Packet), 0);
 
 
-    //am trimis amandurora ce simbol au si amandoi sunt in start game, acum X incepe si O asteapta
-    //tabla goala inca nu e afisata la niciun client
-    init_table(pachet.table);//facem tabla in memorie
-    pachet.type = UPDATE_TABLE;
-    send(player[ind_X], &pachet, sizeof(Packet), 0);
-    send(player[ind_O], &pachet, sizeof(Packet), 0);
-    //acum ambii clienti au tabla goala pe ecran
+        //am trimis amandurora ce simbol au si amandoi sunt in start game, acum X incepe si O asteapta
+        //tabla goala inca nu e afisata la niciun client
+        init_table(pachet.table);//facem tabla in memorie
+        pachet.type = UPDATE_TABLE;
+        send(player[ind_X], &pachet, sizeof(Packet), 0);
+        send(player[ind_O], &pachet, sizeof(Packet), 0);
+        //acum ambii clienti au tabla goala pe ecran
 
-    for (int i = 0; i < 9; i++) {
-        if (i%2 == 0) {
-            //muta X
-            if (choose_move(player[ind_X], player[ind_O], 'X') == -1) {//cine trebuia sa aleaga s-a deconectat
-                //oprim meciul
-                free_memory(player, player[0], player[1]);
-                return NULL;
+        for (int i = 0; i < 9; i++) {
+            if (i%2 == 0) {
+                //muta X
+                if (choose_move(player[ind_X], player[ind_O], 'X') == -1) {//cine trebuia sa aleaga s-a deconectat
+                    //oprim meciul
+                    free_memory(player, player[0], player[1]);
+                    return NULL;
+                }
             }
-        }
-        else {
-            //muta O
-            if (choose_move(player[ind_O], player[ind_X], 'O') == -1) {//cine trebuia sa aleaga s-a deconectat
-                //oprim meciul
-                free_memory(player, player[0], player[1]);
-                return NULL;
+            else {
+                //muta O
+                if (choose_move(player[ind_O], player[ind_X], 'O') == -1) {//cine trebuia sa aleaga s-a deconectat
+                    //oprim meciul
+                    free_memory(player, player[0], player[1]);
+                    return NULL;
+                }
             }
-        }
-        //la finalul fiecarei mutari valide verificam starea jocului
-        int game_state = game_over(pachet.table);
-        switch (game_state) {
-            case 0://inca se joaca
-                //nu trebuie facut nimic, continuam normal
-                break;
-            case 1://remiza
-                i = 10;//oprim forul
-                pachet.status = STATUS_EVEN;
-                pachet.type = END_GAME;
-                send(player[ind_X], &pachet, sizeof(Packet), 0);
-                send(player[ind_O], &pachet, sizeof(Packet), 0);
-                break;
-            case 2://castiga X
-                i = 10;
-                pachet.status = STATUS_WIN;
-                pachet.type = END_GAME;
-                send(player[ind_X], &pachet, sizeof(Packet), 0);
+            //la finalul fiecarei mutari valide verificam starea jocului
+            int game_state = game_over(pachet.table);
+            switch (game_state) {
+                case 0://inca se joaca
+                    //nu trebuie facut nimic, continuam normal
+                    break;
+                case 1://remiza
+                    i = 10;//oprim forul
+                    pachet.status = STATUS_EVEN;
+                    pachet.type = END_GAME;
+                    send(player[ind_X], &pachet, sizeof(Packet), 0);
+                    send(player[ind_O], &pachet, sizeof(Packet), 0);
+                    break;
+                case 2://castiga X
+                    i = 10;
+                    pachet.status = STATUS_WIN;
+                    pachet.type = END_GAME;
+                    send(player[ind_X], &pachet, sizeof(Packet), 0);
 
-                pachet.status = STATUS_LOOSE;
-                send(player[ind_O], &pachet, sizeof(Packet), 0);
-                break;
-            case 3://castiga O
-                i = 10;
-                pachet.status = STATUS_WIN;
-                pachet.type = END_GAME;
-                send(player[ind_O], &pachet, sizeof(Packet), 0);
+                    pachet.status = STATUS_LOOSE;
+                    send(player[ind_O], &pachet, sizeof(Packet), 0);
+                    break;
+                case 3://castiga O
+                    i = 10;
+                    pachet.status = STATUS_WIN;
+                    pachet.type = END_GAME;
+                    send(player[ind_O], &pachet, sizeof(Packet), 0);
 
-                pachet.status = STATUS_LOOSE;
-                send(player[ind_X], &pachet, sizeof(Packet), 0);
-                break;
+                    pachet.status = STATUS_LOOSE;
+                    send(player[ind_X], &pachet, sizeof(Packet), 0);
+                    break;
+            }
         }
     }
-
-
     free_memory(player, player[0], player[1]);
     return NULL;
 }
@@ -214,7 +215,7 @@ int main() {
             v[1] = arr_of_sockets[1];
             pthread_t tid;
             pthread_create(&tid, NULL, game, v);//nu pot trimite arr_socket pentru ca e memorie partajata cu threadul principal, trebuie creat alt tablou separat pt fiecare thread
-
+            pthread_detach(tid);
             players = 0;
         }
     }
