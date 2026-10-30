@@ -8,12 +8,10 @@
 #include "comun.h"
 
 void init_table(char t[3][3]);
-int inform(int fd);
-void player_disconnected(int fd_con, int fd_dis, int *v);
 int check_move(char table[3][3], int l, int col);//-1 daca e mutare invalida 0 daca e valida
-void choose_move(int fd_move, int fd_wait, char s);
+int choose_move(int fd_move, int fd_wait, char s);
 int game_over(char table[3][3]);// 0=nu e gata, 1=remiza, 2= victorie X, 3 = victorie O
 int win(char table[3][3], char symbol);
-int even(char table[3][3]);//0 = nu e remiza, 1 = e  remiza
+int still_to_go(char t[3][3]);
 
 #endif //X_SI_0_GAME_H
