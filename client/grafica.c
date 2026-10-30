@@ -17,13 +17,14 @@ void stop_visual_interface() {
     clear();
     mvprintw(10, 10, "Closing the app ...");
     refresh();
-    sleep(10);
+    sleep(4);
     endwin();
 }
 
 void wait_connecting_message() {
     mvprintw(1,10,"->Wait for your opponent to log in...\n");
     refresh();//fara refresh nu se afiseaza pe terminal
+    sleep(3);
 }
 
 void game_init(char sym) {
@@ -60,6 +61,7 @@ void draw_table(char t[3][3]) {
         }
     }
     refresh();
+    sleep(2);
     /*
      Tabla va arata asa:
 
@@ -146,6 +148,7 @@ int end_game_handler(GameStatus match) {
             clear();
             mvprintw(10, 10, "Waiting for server to start a new match...");
             refresh();
+            sleep(3);
             return 1; // Vrea să continue
         }
     }

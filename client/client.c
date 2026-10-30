@@ -89,6 +89,7 @@ int main() {
                     interface_on = 1;
                 }
                 game_init(packet.symbol);
+                sleep(3);
                 break;
             case UPDATE_TABLE:
                 draw_table(packet.table);

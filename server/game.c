@@ -24,55 +24,61 @@ int check_move(char table[3][3], int l, int c) {
     return table[l][c] == '*';
 }
 
-int choose_move(int fd_move, int fd_wait, char s) {
-    Packet pachet;
-    memset(&pachet, 0, sizeof(Packet));
+int choose_move(int fd_move, int fd_wait, char s, Packet *pachet) {
     //unul alege, celalalt asteapta
-    pachet.status = STATUS_ON_GOING;
-    pachet.type = OPPONENT_TURN;
-    send(fd_wait, &pachet, sizeof(Packet), 0);//trimitem pachet sa astepte celalalt
+    pachet->status = STATUS_ON_GOING;
+    pachet->type = OPPONENT_TURN;
+    send(fd_wait, pachet, sizeof(Packet), 0);//trimitem pachet sa astepte celalalt
 
-    pachet.type = YOUR_ROUND;
-    send(fd_move, &pachet, sizeof(Packet), 0);//pachet sa aleaga mutarea
+    pachet->type = UPDATE_TABLE;
+    send(fd_move, pachet, sizeof(Packet), 0);
+
+    pachet->type = YOUR_ROUND;
+    send(fd_move, pachet, sizeof(Packet), 0);//pachet sa aleaga mutarea
 
     // acum asteptam mutarea
     int move_not_approved = 1;
     while (move_not_approved) {
         //aici primim mutarea
-        if (recv(fd_move, &pachet, sizeof(Packet), 0) <= 0) {
+        if (recv(fd_move, pachet, sizeof(Packet), 0) <= 0) {
             //s-a inchis conexiunea
             printf("Jucatorul s-a deconectat, inchidem jocul.\n");
-            pachet.status = STATUS_OPPONENT_DISCONECTED;
-            pachet.type = END_GAME;
-            send(fd_wait, &pachet, sizeof(SOCK_PACKET), 0);
+            pachet->status = STATUS_OPPONENT_DISCONECTED;
+            pachet->type = END_GAME;
+            send(fd_wait, pachet, sizeof(SOCK_PACKET), 0);
             return -1;
         }
         //aici am citit mutarea clientului si trebuie validata
-        int valid  = check_move(pachet.table, pachet.line, pachet.col);
+        int valid  = check_move(pachet->table, pachet->line, pachet->col);
         if (valid < 1) {//e ori ocupat ori in afara limitelor(MUTARE INVALIDA)
             if (valid == -1)
-                strcpy(pachet.info_text, "Out of table bounds!");
+                strcpy(pachet->info_text, "Out of table bounds!");
             else
-                strcpy(pachet.info_text, "Already chosen!");
-            pachet.type = INVALID_MOVE;
-            pachet.status = STATUS_ON_GOING;
-            send(fd_move, &pachet, sizeof(Packet), 0);//trimitem pachet ca nu e corecta mutarea
+                strcpy(pachet->info_text, "Already chosen!");
+            pachet->type = INVALID_MOVE;
+            pachet->status = STATUS_ON_GOING;
+            send(fd_move, pachet, sizeof(Packet), 0);//trimitem pachet ca nu e corecta mutarea
+            sleep(2);
+
+            //!!
+            pachet->type = UPDATE_TABLE;
+            send(fd_move, pachet, sizeof(Packet), 0);
 
             //trebuie sa ii spunem din nou sa aleaga
-            pachet.type = YOUR_ROUND;
-            send(fd_move, &pachet, sizeof(Packet), 0);//trimitem pachet ca trebuie sa aleaga o mutare
+            pachet->type = YOUR_ROUND;
+            send(fd_move, pachet, sizeof(Packet), 0);//trimitem pachet ca trebuie sa aleaga o mutare
         }
         else
             move_not_approved = 0;
     }
     //mutare valida
-    pachet.table[pachet.line][pachet.col] = s;
-    pachet.type = UPDATE_TABLE;
+    pachet->table[pachet->line][pachet->col] = s;
+    pachet->type = UPDATE_TABLE;
     //update la clientul 1
-    send(fd_move, &pachet, sizeof(Packet), 0);
+    send(fd_move, pachet, sizeof(Packet), 0);
 
     //update la clientul 2
-    send(fd_wait, &pachet, sizeof(Packet), 0);
+    send(fd_wait, pachet, sizeof(Packet), 0);
     return 0;
 }
 
