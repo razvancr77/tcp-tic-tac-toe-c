@@ -184,8 +184,7 @@ int main() {
 
     int arr_of_sockets[2], players = 0;
 
-    int running = 1;
-    while (running) {
+    while (1) {
         socklen_t size = sizeof(server_address);
         //functia asta e blocanta si preia clientii din acea coada de asteptare
         //returneaza un descriptor de socket diferit pentru fiecare client conectat
@@ -219,6 +218,7 @@ int main() {
             players = 0;
         }
     }
+    //serverul se opreste din terminal cu CTRL + C  (SO curata singur server_socket)
     close(server_socket);
     return 0;
 }
