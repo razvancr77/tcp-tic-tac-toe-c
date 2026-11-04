@@ -61,7 +61,7 @@ int choose_move(int fd_move, int fd_wait, char s, Packet *pachet) {
         //aici primim mutarea
         if (recv(fd_move, pachet, sizeof(Packet), 0) <= 0) {
             //s-a inchis conexiunea
-            printf("Jucatorul s-a deconectat, inchidem jocul.\n");
+            printf("One player has disconnected. Closing the app...\n");
             pachet->status = STATUS_OPPONENT_DISCONECTED;
             pachet->type = END_GAME;
             send(fd_wait, pachet, sizeof(SOCK_PACKET), 0);
@@ -161,24 +161,23 @@ void server_activity(int server_socket, struct sockaddr_in server_address ) {
 
     while (1) {
         socklen_t size = sizeof(server_address);
-        //functia asta e blocanta si preia clientii din acea coada de asteptare
+        //'accept' e blocanta si preia clientii din acea coada de asteptare
         //returneaza un descriptor de socket diferit pentru fiecare client conectat
         int socket_for_client = accept(server_socket, (struct sockaddr *)&server_address, &size);
         if (socket_for_client < 0) {
             errorFunction("Extragerea a esuat. Conexiunea a fost intrerupta(accept esuat)");
         }
 
+        arr_of_sockets[players++] = socket_for_client;
         Packet p;
         memset(&p, 0 , sizeof(Packet));
         p.status = STATUS_ON_GOING;
         p.type = WAIT_FOR_OPPONENT;
-        if (players == 1 && (send(socket_for_client, &p, sizeof(Packet), 0) < 0)) {
+        if (players == 1 && (send(socket_for_client, &p, sizeof(Packet), 0) < 0)) {//
             printf("Nu s-a transmis mesajul de asteptare dupa oponent\n");
         }
         printf("S-a conectat un client nou de la adresa IP %s.\n", inet_ntoa(server_address.sin_addr));
 
-
-        arr_of_sockets[players++] = socket_for_client;
         if (players == 2) {
             //dam drumul la un nou joc
             int *v = malloc(2 * sizeof(int));
@@ -232,13 +231,7 @@ void *game(void *player_socket) {//desfasurarrea fiecarui meci
         int ind_X, ind_O;
         ind_X = random_nr();
         ind_O = (ind_X + 1) % 2;
-        //player[0] e descriptorul pentru primul socket de jucator si celalalt pentru al doilea
-
-        /*
-        //trimitem pachetul de asteptare primului jucator ca sa astepte dupa al doilea
-        pachet.status = STATUS_ON_GOING;
-        pachet.type = WAIT_FOR_OPPONENT;
-        send(player[0], &pachet, sizeof(Packet), 0); */
+        //player[0] e descriptorul pentru primul socket de jucator si celalalt pentru al doile
 
         //trimitem simbolul jucatorului X
         pachet.symbol = 'X';
