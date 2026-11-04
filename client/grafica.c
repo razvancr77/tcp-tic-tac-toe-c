@@ -17,7 +17,7 @@ void stop_visual_interface() {
     clear();
     mvprintw(10, 10, "Closing the app ...");
     refresh();
-    sleep(4);
+    sleep(2);
     endwin();
 }
 
@@ -31,6 +31,7 @@ void game_init(char sym) {
     clear();
     mvprintw(1,10,"->You are %c! Good luck!\n", sym);
     refresh();
+    sleep(3);
 }
 
 void status_message(const char *msg) {

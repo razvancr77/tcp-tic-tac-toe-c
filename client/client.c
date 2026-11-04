@@ -42,7 +42,7 @@ int main() {
     Packet packet;
     memset(&packet, 0, sizeof(Packet));
     packet.type = CONECTING;
-    printf("Introduceti numele jucatorului : ");
+    printf("Your name : ");
     if ( fgets(packet.name, NAME_LENGTH - 1, stdin) )
     {
         if (packet.name[strlen(packet.name) - 1] == '\n') {
@@ -62,6 +62,7 @@ int main() {
     //acum intram in asteptare
     int interface_on = 0;//ca sa nu initializam ecranul demai multe ori(flag)
     int running = 1;
+    char symbol = '\0';
     while (running) {
         //citim ce ne transmite serverul, recv fiind blocanta
         int bytes_received = recv(socket_descriptor_client, &packet, sizeof(Packet), 0);
@@ -73,8 +74,7 @@ int main() {
             close(socket_descriptor_client);
             errorFunction("Eroare de retea");
         }
-
-        //am citit deja si in continuare vdem ce ne-a trimis
+        //am citit deja si in continuare vedem ce ne-a trimis
         switch (packet.type) {
             case WAIT_FOR_OPPONENT:
                 if (!interface_on) {
@@ -88,14 +88,16 @@ int main() {
                     start_visual_interface();
                     interface_on = 1;
                 }
+                symbol = packet.symbol;
                 game_init(packet.symbol);
-                sleep(3);
                 break;
             case UPDATE_TABLE:
                 draw_table(packet.table);
                 break;
             case YOUR_ROUND:
-                status_message("->Your turn. Make a choice using UP/DOWN/RIGHT/LEFT arrows.");
+                char mesaj[1024];
+                sprintf(mesaj, "->Your turn. Make a choice using UP/DOWN/RIGHT/LEFT arrows.(You are %c)", symbol);
+                status_message(mesaj);
                 get_player_move(&packet.line, &packet.col);
                 packet.type = CLIENT_MOVE;
                 if (send(socket_descriptor_client, &packet, sizeof(Packet), 0) < 0) {
