@@ -1,8 +1,13 @@
 #include <ncurses.h>
 #include "grafica.h"
-
+#include <stdio.h>
 #include <unistd.h>
-
+#include <string.h>
+#include <stdlib.h>
+#include <sys/socket.h>
+#include <arpa/inet.h>
+#include <sys/types.h>
+#include <netinet/in.h>
 
 void start_visual_interface() {
     initscr();//initializeaza ecranul si  trece terminalul in modul grafic si aloca memorie pentru ecranul principal(stdscr)
