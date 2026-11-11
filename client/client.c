@@ -58,7 +58,7 @@ void send_coneccting_packet(Packet *packet, int socket_descriptor_client) {
         errorFunction("Nu s-a putu citi numele jucatorului");
     }
 
-    if (send(socket_descriptor_client, &packet, sizeof(Packet), 0) < 0) {
+    if (send(socket_descriptor_client, packet, sizeof(Packet), 0) < 0) {
         close(socket_descriptor_client);
         errorFunction("Eroare la trimiterea pachetului CONECTING");
     }

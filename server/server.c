@@ -64,6 +64,7 @@ void *game(void *player_socket) {//desfasurarrea fiecarui meci
 
     Packet pachet;
     memset(&pachet, 0 , sizeof(Packet));
+    char name1[NAME_LENGTH], name2[NAME_LENGTH];
 
     ssize_t bytes_recv = recv(player[0], &pachet, sizeof(Packet), 0);//primul conectat care poate fi ori X ori O
     if (bytes_recv == 0) {
@@ -75,6 +76,7 @@ void *game(void *player_socket) {//desfasurarrea fiecarui meci
         free_memory(player, player[0], player[1]);
         return NULL;
     }
+    strcpy(name1, pachet.name);
 
     bytes_recv = recv(player[1], &pachet, sizeof(Packet), 0);
     if (bytes_recv == 0) {
@@ -86,10 +88,11 @@ void *game(void *player_socket) {//desfasurarrea fiecarui meci
         free_memory(player, player[0], player[1]);
         return NULL;
     }//am primit pachetul de conectare si a juactorului 2
+    strcpy(name2, pachet.name);
 
-
-    int game = 1;
-    while (game) {
+    int ong = 1;
+    while (ong) {
+        printf("Game started : %s VS %s\n", name1, name2);
         //ciclul de viata al unui singur meci o singura data
         //ce face fiecare thread
         //stim ca vom primi doar cate 2 jucatori, deci lungimea tabloului e de 2 elemente
@@ -183,7 +186,7 @@ void *game(void *player_socket) {//desfasurarrea fiecarui meci
 
         //am primit primul pachet cu decizia primului jucator
         if (pachet.status == STATUS_OPPONENT_DISCONECTED) {//jucatorul 0 vrea sa iasa
-            game = 0;
+            ong = 0;
             //il anuntam si pe celalalt
             pachet.type = END_GAME;
             pachet.status = STATUS_OPPONENT_DISCONECTED;
@@ -201,7 +204,7 @@ void *game(void *player_socket) {//desfasurarrea fiecarui meci
         }
 
         if (pachet.status == STATUS_OPPONENT_DISCONECTED) {//jucatorul 1 vrea sa iasa
-            game = 0;
+            ong = 0;
             //il anuntam si pe celalalt
             pachet.type = END_GAME;
             pachet.status = STATUS_OPPONENT_DISCONECTED;
@@ -234,7 +237,7 @@ void server_activity(int server_socket, struct sockaddr_in server_address ) {
         if (players == 1 && (send(socket_for_client, &p, sizeof(Packet), 0) < 0)) {//
             printf("Nu s-a transmis mesajul de asteptare dupa oponent\n");
         }
-        printf("S-a conectat un client nou de la adresa IP %s.\n", inet_ntoa(server_address.sin_addr));
+
 
         if (players == 2) {
             //dam drumul la un nou joc
