@@ -44,6 +44,7 @@ void status_message(const char *msg) {
     clrtoeol();//sterge doar linia la care sunt
     printw("%s\n", msg);
     refresh();
+    //fara sleep ca altfel apare delay
 }
 
 void draw_table(char t[3][3]) {
@@ -67,7 +68,6 @@ void draw_table(char t[3][3]) {
         }
     }
     refresh();
-    sleep(2);
     /*
      Tabla va arata asa:
 
@@ -139,13 +139,16 @@ int end_game_handler(GameStatus match) {
             break;
         case STATUS_OPPONENT_DISCONECTED:
             mvprintw(10, 10, "Opponent has disconnected!");
+            refresh();
+            sleep(2);
+            return 0;
             break;
     }
 
     mvprintw(12, 10, "Press ENTER to play again or 'Q' to quit.");
     refresh();
 
-    // Așteptăm decizia clară a jucătorului
+    //așteptăm decizia clară a jucătorului
     while (1) {
         int ch = getch();
         if (ch == 'q' || ch == 'Q') {
@@ -154,7 +157,6 @@ int end_game_handler(GameStatus match) {
             clear();
             mvprintw(10, 10, "Waiting for server to start a new match...");
             refresh();
-            sleep(3);
             return 1; // Vrea să continue
         }
     }

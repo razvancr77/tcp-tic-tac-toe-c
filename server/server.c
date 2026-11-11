@@ -88,7 +88,8 @@ void *game(void *player_socket) {//desfasurarrea fiecarui meci
     }//am primit pachetul de conectare si a juactorului 2
 
 
-    while (1) {
+    int game = 1;
+    while (game) {
         //ciclul de viata al unui singur meci o singura data
         //ce face fiecare thread
         //stim ca vom primi doar cate 2 jucatori, deci lungimea tabloului e de 2 elemente
@@ -166,6 +167,45 @@ void *game(void *player_socket) {//desfasurarrea fiecarui meci
                     send(player[ind_X], &pachet, sizeof(Packet), 0);
                     break;
             }
+        }
+        //e gata meciul si vedem daca se continua cu reluarea meciului sau incheierea acestuia
+        //asteptam pachetele de la ambii jucatori
+        bytes_recv = recv(player[0], &pachet, sizeof(Packet), 0);
+        if (bytes_recv == 0) {
+            printf("Player disconnected!\n");
+            pachet.status = STATUS_OPPONENT_DISCONECTED;
+            pachet.type = END_GAME;
+            send(player[1], &pachet, sizeof(Packet), 0);
+            //oprim meciul
+            free_memory(player, player[0], player[1]);
+            return NULL;
+        }
+
+        //am primit primul pachet cu decizia primului jucator
+        if (pachet.status == STATUS_OPPONENT_DISCONECTED) {//jucatorul 0 vrea sa iasa
+            game = 0;
+            //il anuntam si pe celalalt
+            pachet.type = END_GAME;
+            pachet.status = STATUS_OPPONENT_DISCONECTED;
+            send(player[1], &pachet, sizeof(Packet), 0);
+        }
+        bytes_recv = recv(player[1], &pachet, sizeof(Packet), 0);
+        if (bytes_recv == 0) {
+            printf("Player disconnected!\n");
+            pachet.status = STATUS_OPPONENT_DISCONECTED;
+            pachet.type = END_GAME;
+            send(player[0], &pachet, sizeof(Packet), 0);
+            //oprim meciul
+            free_memory(player, player[0], player[1]);
+            return NULL;
+        }
+
+        if (pachet.status == STATUS_OPPONENT_DISCONECTED) {//jucatorul 1 vrea sa iasa
+            game = 0;
+            //il anuntam si pe celalalt
+            pachet.type = END_GAME;
+            pachet.status = STATUS_OPPONENT_DISCONECTED;
+            send(player[0], &pachet, sizeof(Packet), 0);
         }
     }
     free_memory(player, player[0], player[1]);

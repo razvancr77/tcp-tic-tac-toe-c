@@ -118,6 +118,11 @@ void play_using_server(Packet *packet, int socket_descriptor_client) {
                 break;
             case END_GAME:
                 running = end_game_handler(packet->status);
+                packet->status = STATUS_OPPONENT_DISCONECTED;
+                if (running) {
+                    packet->status = STATUS_ON_GOING;
+                }
+                send(socket_descriptor_client, packet, sizeof(Packet), 0);
                 break;
             case CONECTING:
                 //nimic
